@@ -1,3 +1,10 @@
+<a href="https://mitis.dev/en/open-source/#dbeaver">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.png">
+    <img src="docs/assets/banner-light.png" width="100%" alt="mitis — AWS SSO for DBeaver.">
+  </picture>
+</a>
+
 # DBeaver AWS SSO
 
 **Click Connect. Sign in with AWS in your browser. Start querying.**
