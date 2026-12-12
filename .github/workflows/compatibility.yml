@@ -1,0 +1,84 @@
+name: DBeaver compatibility
+
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: dbeaver-compatibility
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  discover:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      checks: ${{ steps.releases.outputs.checks }}
+      additions: ${{ steps.releases.outputs.additions }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find new stable DBeaver releases
+        id: releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate --slurp 'repos/dbeaver/dbeaver/releases?per_page=100' |
+            python3 ci/discover-releases.py >> "$GITHUB_OUTPUT"
+
+  install:
+    name: Install published plugin on DBeaver ${{ matrix.version }}
+    needs: discover
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.discover.outputs.checks) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the release digest and install from the public update site
+        env:
+          VERSION: ${{ matrix.version }}
+          SHA256: ${{ matrix.sha256 }}
+        run: |
+          bash ci/verify-install.sh https://mitis-cloud.github.io/dbeaver-aws-sso/ <<< "$VERSION $SHA256"
+
+  propose:
+    needs: [discover, install]
+    if: needs.discover.outputs.additions != '[]'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Add verified versions to the installation matrix
+        env:
+          ADDITIONS: ${{ needs.discover.outputs.additions }}
+        run: |
+          versions=ci/dbeaver-versions.txt
+          jq -r '.[] | "\(.version) \(.sha256)"' <<< "$ADDITIONS" >> "$versions"
+          sort -V -o "$versions" "$versions"
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          branch: automation/dbeaver-compatibility
+          base: main
+          add-paths: ci/dbeaver-versions.txt
+          commit-message: Extend the DBeaver installation matrix
+          title: Extend the DBeaver installation matrix
+          body: |
+            The published plugin installed successfully on the added DBeaver releases.
+            [View installation checks](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+            The Java 21 build target stays pinned to the oldest supported API.
