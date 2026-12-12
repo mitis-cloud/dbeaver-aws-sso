@@ -15,7 +15,7 @@ Supports DBeaver's PostgreSQL, MySQL and MariaDB connection providers with their
 
 ## Install
 
-Requires **DBeaver Community 26.2.0 or newer** and **AWS CLI v2.22.0 or newer**. Use the current AWS CLI v2 release; the minimum enables its default PKCE browser flow. Installation is checked against the official 26.2.0, 26.2.1 and 26.2.2 distributions.
+Requires **DBeaver Community 26.2.0 or newer** and **AWS CLI v2.22.0 or newer**. Use the current AWS CLI v2 release; the minimum enables its default PKCE browser flow. CI verifies installation on the official Linux distributions of DBeaver 26.2.0 through 26.2.5, 26.2.5.2 and 26.3.0 using each release’s bundled Java runtime.
 
 ### Arch Linux's `dbeaver` package
 
@@ -134,9 +134,9 @@ makepkg --nodeps
 
 The PKGBUILD consumes these local build outputs; it downloads no binaries. CI performs the same packaging after the build/tests and official-distribution installation checks, then publishes the package beside the update site. The Arch build image is pinned to the official base image published 2026-09-17.
 
-The build uses Tycho **5.0.4**, JUnit **6.1.3**, Surefire **3.6.0**, and DBeaver **26.2.2** with Eclipse **2026-09**. The target was refreshed to the current stable DBeaver release after its rolling update site removed the 26.2.1 bundles. Local verification uses Maven **3.10.0**, the current stable Maven release. Java 21 bytecode matches DBeaver's runtime requirement.
+Maven downloads the [DBeaver Community 26.2.0 release](https://github.com/dbeaver/dbeaver/releases/tag/26.2.0) and checks its SHA-256 digest before extracting the Java bundles. We compile against the oldest supported API to keep the plugin compatible with Java 21. The Linux archive supplies the same DBeaver classes on all three build hosts. Tycho resolves Eclipse and the host’s native SWT libraries from Eclipse 2026-09.
 
-`dbeaver.target` pins the DBeaver bundle versions. DBeaver publishes them through a rolling update URL; if upstream removes those artifacts, deliberately update the target and verify compatibility rather than silently selecting new API versions.
+The DBeaver version and archive digest are pinned in `pom.xml`. When raising the minimum version, update both together and check the installation matrix in `.github/workflows/build.yml`. Newer DBeaver releases can join the installation checks independently of the compile target.
 
 The maintained tests exercise expired/missing sessions, warm sessions, bounded retries, concurrent login success/failure, token handling, argument boundaries, process cancellation/timeouts and pipe draining. TLS tests use actual PostgreSQL, MySQL and MariaDB JDBC drivers with a local TLS endpoint to check trusted certificates, untrusted certificates and hostname mismatches. Test-only driver pins (42.7.13, 26.7.0 and 3.5.10 respectively) were checked against current stable releases; drivers are not shipped in the plugin. Tests do not log in to AWS or establish an RDS session.
 
