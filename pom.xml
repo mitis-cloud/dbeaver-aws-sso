@@ -14,7 +14,9 @@
     </licenses>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.build.outputTimestamp>${maven.build.timestamp}</project.build.outputTimestamp>
         <maven.compiler.release>21</maven.compiler.release>
+        <dbeaver.version>26.2.0</dbeaver.version>
         <tycho.version>5.0.4</tycho.version>
     </properties>
     <modules>
@@ -24,6 +26,27 @@
     </modules>
     <build>
         <plugins>
+            <plugin>
+                <groupId>io.github.download-maven-plugin</groupId>
+                <artifactId>download-maven-plugin</artifactId>
+                <version>2.2.0</version>
+                <inherited>false</inherited>
+                <executions>
+                    <execution>
+                        <id>dbeaver-target</id>
+                        <phase>initialize</phase>
+                        <goals><goal>wget</goal></goals>
+                        <configuration>
+                            <url>https://github.com/dbeaver/dbeaver/releases/download/${dbeaver.version}/dbeaver-ce-${dbeaver.version}-linux-x86_64.tar.gz</url>
+                            <sha256>f504e70a74763aa02e0b63d6842b85ca64526f682be457b3f30e330cc10748ed</sha256>
+                            <unpack>true</unpack>
+                            <!-- Eclipse supplies SWT for the build host. -->
+                            <includes><include>dbeaver/plugins/*.jar</include></includes>
+                            <excludes><exclude>dbeaver/plugins/org.eclipse.*</exclude></excludes>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.eclipse.tycho</groupId>
                 <artifactId>tycho-maven-plugin</artifactId>

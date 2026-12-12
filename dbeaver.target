@@ -1,13 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?pde version="3.8"?>
-<target name="DBeaver 26.2.2">
+<target name="DBeaver Community">
     <locations>
-        <location includeAllPlatforms="false" includeMode="planner" includeSource="false" type="InstallableUnit">
-            <unit id="org.jkiss.dbeaver.model" version="2.0.48.202610041844"/>
-            <unit id="org.jkiss.dbeaver.ui" version="5.1.203.202610041844"/>
-            <unit id="org.jkiss.dbeaver.ui.editors.connection" version="1.0.179.202610041844"/>
-            <repository location="https://dbeaver.io/update/latest/"/>
-        </location>
+        <location path="${project_loc:dbeaver-aws-sso}/target/dbeaver/plugins" type="Directory"/>
         <location includeAllPlatforms="false" includeMode="planner" includeSource="false" type="InstallableUnit">
             <unit id="org.eclipse.platform.feature.group" version="0.0.0"/>
             <repository location="https://download.eclipse.org/releases/2026-09/"/>
