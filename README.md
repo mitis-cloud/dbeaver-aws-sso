@@ -15,7 +15,7 @@ Supports DBeaver's PostgreSQL, MySQL and MariaDB connection providers with their
 
 ## Install
 
-Requires **DBeaver Community 26.2.0 or newer** and **AWS CLI v2.22.0 or newer**. Use the current AWS CLI v2 release; the minimum enables its default PKCE browser flow. CI verifies installation on the official Linux distributions of DBeaver 26.2.0 through 26.2.5, 26.2.5.2 and 26.3.0 using each release’s bundled Java runtime.
+Requires **DBeaver Community 26.2.0 or newer** and **AWS CLI v2.22.0 or newer**. Use the current AWS CLI v2 release; the minimum enables its default PKCE browser flow. CI verifies installation on the [listed DBeaver releases](ci/dbeaver-versions.txt) using each official Linux distribution’s bundled Java runtime.
 
 ### Arch Linux's `dbeaver` package
 
@@ -41,7 +41,7 @@ Arch's DBeaver 26.2.0 package ships an installer profile with stale internal bun
 
 3. Select **AWS IAM Identity Center for DBeaver**, finish installation, and restart DBeaver.
 
-The update site is published from `main` after Linux, Windows and macOS builds and tests pass. A zipped update site is also available in the [build artifacts](https://github.com/mitis-cloud/dbeaver-aws-sso/actions). Install it using **Add → Archive**.
+Changes to the plugin on `main` publish the update site after Linux, Windows, macOS and Arch packaging checks pass. Documentation and compatibility matrix updates alone do not publish packages. A zipped update site is also available in the [build artifacts](https://github.com/mitis-cloud/dbeaver-aws-sso/actions). Install it using **Add → Archive**.
 
 ### Update an installed plugin
 
@@ -136,11 +136,19 @@ The PKGBUILD consumes these local build outputs; it downloads no binaries. CI pe
 
 Maven downloads the [DBeaver Community 26.2.0 release](https://github.com/dbeaver/dbeaver/releases/tag/26.2.0) and checks its SHA-256 digest before extracting the Java bundles. We compile against the oldest supported API to keep the plugin compatible with Java 21. The Linux archive supplies the same DBeaver classes on all three build hosts. Tycho resolves Eclipse and the host’s native SWT libraries from Eclipse 2026-09.
 
-The DBeaver version and archive digest are pinned in `pom.xml`. When raising the minimum version, update both together and check the installation matrix in `.github/workflows/build.yml`. Newer DBeaver releases can join the installation checks independently of the compile target.
+The DBeaver version and archive digest are pinned in `pom.xml`. When raising the minimum version, update both together and check the [installation matrix](ci/dbeaver-versions.txt).
 
 The maintained tests exercise expired/missing sessions, warm sessions, bounded retries, concurrent login success/failure, token handling, argument boundaries, process cancellation/timeouts and pipe draining. TLS tests use actual PostgreSQL, MySQL and MariaDB JDBC drivers with a local TLS endpoint to check trusted certificates, untrusted certificates and hostname mismatches. Test-only driver pins (42.7.13, 26.7.0 and 3.5.10 respectively) were checked against current stable releases; drivers are not shipped in the plugin. Tests do not log in to AWS or establish an RDS session.
 
 Full acceptance requires a real DBeaver connection: expire the test SSO session, click Connect, complete browser sign-in, run a query, then open another physical connection after token expiry. Repeat for each engine/platform you intend to support. Automated test success alone does not establish this end-to-end claim.
+
+### Checking new DBeaver releases
+
+Every Monday at 06:23 UTC, [DBeaver compatibility](https://github.com/mitis-cloud/dbeaver-aws-sso/actions/workflows/compatibility.yml) tests the published plugin on the latest stable DBeaver release and any unlisted stable releases since the supported minimum. You can also select **Run workflow** on `main`.
+
+The workflow checks each archive against its GitHub release SHA-256 digest and verifies that the installed feature is registered. A missing digest, a changed checksum for the latest pinned release or a failed installation fails the run. Review the failing job in Actions before adding that release.
+
+When all checks pass, the workflow opens or updates one pull request for new versions. Select **Approve workflows to run** if GitHub prompts you, then review the build results before merging. The compatibility workflow cannot publish packages and leaves the compile target unchanged.
 
 ## License
 

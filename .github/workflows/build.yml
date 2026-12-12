@@ -3,7 +3,15 @@ name: Build and publish
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.github/**'
+      - 'ci/**'
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
@@ -32,37 +40,7 @@ jobs:
       - name: Verify installation on supported DBeaver releases
         if: matrix.os == 'ubuntu-24.04'
         shell: bash
-        run: |
-          for entry in \
-            '26.2.0 f504e70a74763aa02e0b63d6842b85ca64526f682be457b3f30e330cc10748ed' \
-            '26.2.1 16d7bd01e84f8cd8f46d6976ac127fa25678ec010953c9b4dce41933af2067e8' \
-            '26.2.2 27b39a79a69ec70f9f95c6ee3b68514fcc7677acef93287e8df8e13cc53384d5' \
-            '26.2.3 9322b9b2ccb28a7084ec4dffe991051c0b3e58e64a738cac5b1de02dd1f56641' \
-            '26.2.4 a0dce46bb01cd2447c2d51388a39d3cda7ac58930fc558ebf3945aca5b859360' \
-            '26.2.5 0d310629cecf6619966940844c629fa99f0391673655cc3124bb6a227ba92397' \
-            '26.2.5.2 315ab02e6e4bb09d6fe43ab156ceb22def1d074d911558795bd2ee8fdc0f4b6b' \
-            '26.3.0 3d0653a4afbf0ffc7e7927ea793f1a59afb245c48702b5db757b83fd963a02d5'; do
-            read -r version checksum <<< "$entry"
-            destination="$RUNNER_TEMP/dbeaver-$version"
-            mkdir -p "$destination"
-            archive="$destination/dbeaver.tar.gz"
-            curl --fail --location --retry 3 "https://github.com/dbeaver/dbeaver/releases/download/$version/dbeaver-ce-$version-linux-x86_64.tar.gz" -o "$archive"
-            echo "$checksum  $archive" | sha256sum --check
-            tar -xzf "$archive" -C "$destination"
-            app="$destination/dbeaver"
-            "$app/dbeaver" -nosplash -consoleLog -vm "$app/jre/bin/java" \
-              -application org.eclipse.equinox.p2.publisher.FeaturesAndBundlesPublisher \
-              -source "$app" -metadataRepository "file:$destination/metadata" \
-              -artifactRepository "file:$app" -publishArtifacts -compress
-            "$app/dbeaver" -nosplash -consoleLog -vm "$app/jre/bin/java" \
-              -application org.eclipse.equinox.p2.director \
-              -destination "$app" -bundlepool "$app" -profile DefaultProfile \
-              -repository "file:$GITHUB_WORKSPACE/repository/target/repository" \
-              -installIU cloud.mitis.dbeaver.aws.sso.feature.feature.group
-            "$app/dbeaver" -nosplash -consoleLog -vm "$app/jre/bin/java" \
-              -application org.eclipse.equinox.p2.director -listInstalledRoots \
-              | grep '^cloud.mitis.dbeaver.aws.sso.feature.feature.group/'
-          done
+        run: bash ci/verify-install.sh "file:$GITHUB_WORKSPACE/repository/target/repository" < ci/dbeaver-versions.txt
       - uses: actions/upload-artifact@v7.0.1
         with:
           name: update-site-${{ matrix.os }}
@@ -105,7 +83,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: [build, arch-package]
     runs-on: ubuntu-24.04
     permissions:
